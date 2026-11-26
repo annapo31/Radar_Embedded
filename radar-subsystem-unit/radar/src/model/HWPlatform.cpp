@@ -11,6 +11,8 @@
 #include "devices/Pir.h"
 #include "devices/TempSensorTMP36.h"
 
+#define MAX_TIME_SONAR 1000
+
 void wakeUp(){}
 
 HWPlatform::HWPlatform(){
@@ -22,7 +24,7 @@ HWPlatform::HWPlatform(){
   pMotor = new ServoMotorImpl(MOTOR_PIN);
   pPot = new Pot(POT_PIN);
   lcd = new LiquidCrystal_I2C(0x27, 20, 4);
-  pPir = new Pir(TRIG_PIN); // To be checked
+  pSonar = new Sonar(ECHO_PIN, TRIG_PIN, MAX_TIME_SONAR);
   pTemp = new TempSensorTMP36(TEMP_PIN);
 }
 
@@ -55,8 +57,8 @@ ServoMotor* HWPlatform::getMotor(){
   return this->pMotor;
 }
 
-Pir* HWPlatform::getPir(){
-  return this->pPir;
+Sonar* HWPlatform::getSonar(){
+  return this->pSonar;
 }
 
 TempSensorTMP36* HWPlatform::getTempSensor(){

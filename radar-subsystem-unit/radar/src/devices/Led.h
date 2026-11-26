@@ -7,9 +7,11 @@ class Led: public Light {
 public:
   Led(int pin);
   void switchOn();
-  void switchOff();    
+  void switchOff();
+  bool isOn();    
 protected:
-  int pin;  
+  int pin;
+  bool state;  
 };
 
 #endif

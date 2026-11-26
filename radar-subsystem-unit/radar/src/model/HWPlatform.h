@@ -8,7 +8,7 @@
 #include "kernel/Logger.h"
 #include "devices/Pot.h"
 #include "LiquidCrystal_I2C.h"
-#include "devices/Pir.h"
+#include "devices/Sonar.h"
 #include "devices/TempSensorTMP36.h"
 
 class HWPlatform {
@@ -24,7 +24,7 @@ public:
   Led*  getLedGreen();
   Led*  getLedRed();
   ServoMotor* getMotor();
-  Pir* getPir();
+  Sonar* getSonar();
   TempSensorTMP36* getTempSensor();
   LiquidCrystal_I2C* getLCD();
   Pot* getPot();
@@ -37,7 +37,7 @@ private:
   Led* pLedRed;
   ServoMotor* pMotor;
   Pot* pPot;
-  Pir* pPir;
+  Sonar* pSonar;
   TempSensorTMP36* pTemp;
   LiquidCrystal_I2C* lcd;
 };

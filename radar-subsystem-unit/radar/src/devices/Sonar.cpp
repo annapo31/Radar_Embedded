@@ -32,3 +32,7 @@ float Sonar::getDistance(){
     }
 }
 
+bool Sonar::isDetected(){
+  return getDistance()!=NO_OBJ_DETECTED;
+}
+
