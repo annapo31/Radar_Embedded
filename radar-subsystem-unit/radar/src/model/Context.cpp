@@ -38,7 +38,7 @@ void Context::setInIdle() {
   idle = true;
 }
 
-void Context::setButtonStarted() {
+void Context::setButtonStart() {
   this->reset();
   buttonStart = true;
 }
@@ -63,12 +63,24 @@ void Context::setDetectionNear() {
   detectionNear = true;
 }
 
+void Context::setSector(int s) {
+  sector = s;
+}
+
+int Context::getSector() {
+  return this->sector;
+}
 
 void Context::reset() {
   idle = false;
   buttonStart = false;
   buttonStop = false;
   buttonReset = false;
+  detectionNear = false;
+  detection = false;
+}
+
+void Context::resetDetections() {
   detectionNear = false;
   detection = false;
 }

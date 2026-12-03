@@ -13,16 +13,22 @@ public:
   void setDetection();
   void setDetectionNear();
 
+  void setSector(int s);
+  int getSector();
+
   bool isInIdle();  
   bool isButtonStartPressed();
   bool isButtonStopPressed();
   bool isButtonResetPressed();
   bool isDetectionNear();
   bool isDetection();
+  
+  void reset();
+  void resetDetections();
 
 private:
 
-  void reset();
+
 
   bool idle;
   bool buttonStart;
@@ -30,6 +36,8 @@ private:
   bool buttonReset;
   bool detectionNear;
   bool detection;
+
+  int sector;
 
 };
 

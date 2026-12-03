@@ -8,10 +8,9 @@
 #include "kernel/Logger.h"
 #include "devices/Pot.h"
 #include "LiquidCrystal_I2C.h"
-#include "devices/Pir.h"
 #include "devices/TempSensorTMP36.h"
 
-#define MAX_TIME_SONAR 1000
+#define MAX_TIME_SONAR 2000
 
 void wakeUp(){}
 
@@ -30,6 +29,8 @@ HWPlatform::HWPlatform(){
 
 
 void HWPlatform::init(){
+  lcd->init();
+  lcd->backlight();
 }
 
 Button* HWPlatform::getButtonStart(){

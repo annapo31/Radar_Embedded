@@ -6,6 +6,7 @@
 
 #define NO_OBJ_DETECTED -1
 
+// DA TOGLIERE PRESENCE
 class Sonar: public ProximitySensor, public PresenceSensor {
 
 public:  

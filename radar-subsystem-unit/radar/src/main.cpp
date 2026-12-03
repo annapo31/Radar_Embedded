@@ -6,11 +6,9 @@
 #include "model/HWPlatform.h"
 #include "tasks/TestHWTask.h"
 #include "tasks/SweepingTask.h"
-#include "tasks/BlinkingTask.h"
+#include "tasks/DisplayTask.h"
 
 // #define __TESTING_HW__
-
-// Equivalent of the file .ino file 
 
 Scheduler sched;
 
@@ -21,7 +19,7 @@ void setup() {
   MsgService.init();
   sched.init(50);
 
-  Logger.log(":::::: Sweeping System ::::::");
+  Logger.log(":::::: Radar System ::::::");
   
   pHWPlatform = new HWPlatform();
   pHWPlatform->init();
@@ -29,14 +27,20 @@ void setup() {
 #ifndef __TESTING_HW__
   pContext = new Context();
 
-  Task* pSweepingTask = new SweepingTask(pHWPlatform->getButton(), pHWPlatform->getMotor(), pContext);
+  Task* pSweepingTask = new SweepingTask(
+    pHWPlatform->getButtonStart(), pHWPlatform->getButtonStop(), pHWPlatform->getButtonReset(),
+    pHWPlatform->getMotor(), pHWPlatform->getSonar(), pHWPlatform->getPot(),
+    pHWPlatform->getTempSensor(), pContext
+  );
   pSweepingTask->init(50);
 
-  Task* pBlinkingTask = new BlinkingTask(pHWPlatform->getLed(), pContext);
-  pBlinkingTask->init(100);
+  Task* pDisplayTask = new DisplayTask(
+    pHWPlatform->getLedRed(), pHWPlatform->getLedGreen(), pHWPlatform->getLCD(), pContext
+  ); 
+  pDisplayTask->init(50);
 
   sched.addTask(pSweepingTask);
-  sched.addTask(pBlinkingTask);
+  sched.addTask(pDisplayTask);
 #endif
 
 #ifdef __TESTING_HW__
