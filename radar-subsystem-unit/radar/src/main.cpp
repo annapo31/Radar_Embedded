@@ -38,10 +38,10 @@ void setup() {
     pHWPlatform->getLedRed(), pHWPlatform->getLedGreen(), pHWPlatform->getLCD(), pContext
   ); 
   pDisplayTask->init(50);
-
   sched.addTask(pSweepingTask);
   sched.addTask(pDisplayTask);
-#endif
+  
+  #endif
 
 #ifdef __TESTING_HW__
   /* Testing */
@@ -52,5 +52,5 @@ void setup() {
 }
 
 void loop() {
-    sched.schedule();
+  sched.schedule();
 }

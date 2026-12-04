@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "config.h"
 #include "kernel/Logger.h"
+#include <avr/sleep.h>
 
 #define NUM_SECTORS 6
 #define S1 1000
@@ -9,6 +10,8 @@
 #define D1 0.1
 #define D2 0.2
 
+void SweepingTask::wakeUp() {
+}
 
 SweepingTask::SweepingTask(
     Button* pButtonStart, Button* pButtonStop, Button* pButtonReset,
@@ -25,17 +28,31 @@ SweepingTask::SweepingTask(
 void SweepingTask::tick(){
     switch (state){    
     case IDLE: {
-        // METTI IN DEEP SLEEP
         if (this->checkAndSetJustEntered()){
             Logger.log(F("[SWT] IDLE"));
+            Serial.println("sw:state=IDLE");
+            Serial.print("sw:sectors="); Serial.println(NUM_SECTORS);
+            Serial.flush();
+            pContext->setInIdle();
             pMotor->off();
         }
-        if (pButtonStart->isPressed()){
-            pContext->setButtonStart();
+        if(pContext->isInDeepSleep()) {
+                attachInterrupt(digitalPinToInterrupt(BT_START_PIN), wakeUp, RISING);
+
+                set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+                sleep_enable();
+                sleep_mode();
+
+                sleep_disable();
+                detachInterrupt(digitalPinToInterrupt(BT_START_PIN));
+                pContext->setButtonStart();
+            }
+//vesrione GM
+        if (pContext->isButtonStartPressed()){
             pMotor->on();
             pMotor->setPosition(0);
             currentPos = 0;
-            currentSector = 0;
+            currentSector = 1;
             direction = FORWARD;
             setState(WORKING);
         }
@@ -44,33 +61,19 @@ void SweepingTask::tick(){
     case WORKING: {      
         if (this->checkAndSetJustEntered()){
             Logger.log(F("[SWT] WORKING"));
-            x = 0;
+            Serial.println("sw:state=WORKING");
+            x = 1;
         }
         long dt = elapsedTimeInState();
         
         if (dt >= S1 * x) {
             x++;
-            if(direction == FORWARD) {
-                currentPos += 180/NUM_SECTORS;
-                currentSector++;
-                pContext->setSector(currentSector);
-                if(currentPos == 180) {
-                    direction = BACKWARD;
-                }
-            } else {
-                currentPos -= 180/NUM_SECTORS;
-                pContext->setSector(currentSector);
-                currentSector--;
-                if(currentPos == 0) {
-                    direction = FORWARD;
-                }
-            }
-            
-            pMotor->setPosition(currentPos);
+            this->advanceSector();
         }
         
         pSonar->setTemperature(pTemp->getTemperature());
         float dist = pSonar->getDistance();
+
         if (dist <= D1 && dist > 0) {
             Serial.println("SONO IN ALARM");
             pContext->setDetectionNear();
@@ -78,6 +81,7 @@ void SweepingTask::tick(){
         } else if (dist <= D2 && dist > D1) {
             Serial.println("SONO IN PRE ALARM");
             pContext->setDetection();
+            dirDetection = direction;
             setState(PRE_ALARM);
         }
 
@@ -89,56 +93,103 @@ void SweepingTask::tick(){
         break;       
     }
     case PRE_ALARM: {
+    if (this->checkAndSetJustEntered()){
+        Logger.log(F("[SWT] PRE_ALARM"));
+        Serial.println("sw:state=PRE_ALARM");
+        detected = false;
+        lastDirection = direction;
+        x = 1;
+    }
+
+    if (elapsedTimeInState() >= S2 * x) {
+        x++;
+        this->advanceSector();
+    }
+
+    // rilevo l'inversione di direzione avvenuta in advanceSector()
+    bool inverted = (direction != lastDirection);
+    lastDirection = direction;
+
+    // la direzione è tornata quella di rilevamento: il passaggio di controllo è finito
+    if (inverted && direction == dirDetection) {
+        if (!detected) {
+            Serial.println("SONO IN WORKING");
+            pContext->resetDetections();
+            setState(WORKING);
+            break;
+        }
+        detected = false;   // nuovo giro di controllo
+    }
+
+    pSonar->setTemperature(pTemp->getTemperature());
+    float dist = pSonar->getDistance();
+
+    if (dist <= D1 && dist > 0) {
+        Serial.println("SONO IN ALARM");
+        pContext->setDetectionNear();
+        setState(ALARM);
+    } else if (dist > D1 && dist <= D2) {
+        pContext->setDetection();
+        if (direction != dirDetection) {
+            detected = true;
+        }
+    }
+
+    break;
+}
+    /*case PRE_ALARM: {
         if (this->checkAndSetJustEntered()){
             Logger.log(F("[SWT] PRE_ALARM"));
-            x = 0;
+            detected = false;
+            x = 1;
         }
         long dt = elapsedTimeInState();
         
         if (dt >= S2 * x) {
-            x++;
-            if(direction == FORWARD) {
-                currentPos += 180/NUM_SECTORS;
-                currentSector++;
-                pContext->setSector(currentSector);
-                if(currentPos == 180) {
-                    direction = BACKWARD;
-                }
-            } else {
-                currentPos -= 180/NUM_SECTORS;
-                pContext->setSector(currentSector);
-                currentSector--;
-                if(currentPos == 0) {
-                    direction = FORWARD;
-                }
-            }
-            
-            pMotor->setPosition(currentPos);
+            x++;            
+            this->advanceSector();
         }
 
         pSonar->setTemperature(pTemp->getTemperature());
         float dist = pSonar->getDistance();
+
+        if (dist >= D1 && dist <= D2) {
+            pContext->setDetection();
+            if(direction != dirDetection) {
+                detected = true;
+                dirDetection = direction;
+            }
+        }
+        
         if (dist <= D1 && dist > 0) {
             Serial.println("SONO IN ALARM");
             pContext->setDetectionNear();
             setState(ALARM);
         } else if (dist > D2 || dist < 0) {
-            Serial.println("SONO IN WORKING");
-            pContext->resetDetections();
-            setState(WORKING);
+            if (direction != dirDetection) {
+                if (dirDetection == FORWARD) {
+                    if(currentSector == 1 && detected == false) {
+                        Serial.println("SONO IN WORKING");
+                        pContext->resetDetections();
+                        setState(WORKING);
+                    }
+                }
+            }
         }
 
         break;
-    }
+    }*/
     case ALARM: {
         if (this->checkAndSetJustEntered()){
             Logger.log(F("[SWT] ALARM"));
+            Serial.println("sw:state=ALARM");
         }
 
         if(pButtonReset->isPressed()){
             pContext->setButtonReset();
             pMotor->setPosition(0);
             currentPos = 0;
+            currentSector = 1;
             direction = FORWARD;
             setState(WORKING);
         }
@@ -165,22 +216,29 @@ bool SweepingTask::checkAndSetJustEntered(){
     }
     return bak;
 }
-/*
-bool SweepingTask::detection(float distance) {
-    pContext->resetDetections();
-    if(distance >= 0.01) {
-        if (distance <= D1) {
-            pContext->setDetectionNear();
-            Serial.println("OGGETOOOOOOOOOOOO");
-            Serial.println(distance, 4);
-            return true;
-        } else if(distance <= D2) {
-            pContext->setDetection();
-            Serial.println("OGGETOOOOOOOOOOOO");
-            Serial.println(distance);
-            return true;
+
+void SweepingTask::advanceSector() {
+    if (this->direction == FORWARD) {
+        pContext->setSector(currentSector);
+        currentPos += 180/NUM_SECTORS;
+        pMotor->setPosition(currentPos);
+        Serial.print("sw:sector=");
+        Serial.println(currentSector);
+        currentSector++;
+        if(currentSector == NUM_SECTORS + 1) {
+            currentSector--;
+            this->direction = BACKWARD;
+        }
+    } else if (this->direction == BACKWARD) {
+        pContext->setSector(currentSector);
+        currentPos -= 180/NUM_SECTORS;
+        pMotor->setPosition(currentPos);
+        Serial.print("sw:sector=");
+        Serial.println(currentSector);
+        currentSector--;
+        if(currentSector == 0) {
+            currentSector++;
+            this->direction = FORWARD;
         }
     }
-    return false;
 }
-*/

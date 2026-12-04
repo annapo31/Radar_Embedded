@@ -33,6 +33,14 @@ bool Context::isDetection() {
   return detection;
 }
 
+int Context::getSector() {
+  return this->sector;
+}
+
+bool Context::isInDeepSleep() {
+  return sleep;
+}
+
 void Context::setInIdle() {
   this->reset();
   idle = true;
@@ -67,8 +75,8 @@ void Context::setSector(int s) {
   sector = s;
 }
 
-int Context::getSector() {
-  return this->sector;
+void Context::setDeepSleep() {
+  this->sleep = true;
 }
 
 void Context::reset() {
@@ -78,6 +86,7 @@ void Context::reset() {
   buttonReset = false;
   detectionNear = false;
   detection = false;
+  sleep = false;
 }
 
 void Context::resetDetections() {

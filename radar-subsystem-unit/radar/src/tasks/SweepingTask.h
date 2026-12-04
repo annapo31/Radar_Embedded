@@ -18,17 +18,18 @@ public:
     ServoMotor* pMotor, Sonar* pSonar, Pot* pPot, TempSensor* pTemp, Context* pContext
   ); 
   void tick();
+  static void wakeUp();
 
 private:  
   void setState(int state);
   long elapsedTimeInState();
   void log(const String& msg);
-  //bool detection(float distance);
+  void advanceSector();
   
   bool checkAndSetJustEntered();
   
   enum { IDLE, WORKING, PRE_ALARM, ALARM } state;
-  enum { FORWARD, BACKWARD } direction;
+  enum { FORWARD, BACKWARD } direction, dirDetection, lastDirection;
   long stateTimestamp;
   bool justEntered;
 
@@ -45,6 +46,8 @@ private:
   int currentSector;
   bool toBeStopped;
   long x;
+  bool detected;
+
 };
 
 #endif

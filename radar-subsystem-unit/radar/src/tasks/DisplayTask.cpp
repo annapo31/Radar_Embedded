@@ -21,8 +21,9 @@ void DisplayTask::tick(){
                 lcd->clear();
                 lcd->noBacklight();
                 lcd->noDisplay();
-                pContext->setInIdle();
+                pContext->setDeepSleep();
             }
+
             if (pContext->isButtonStartPressed()){
                 setState(WORKING);
             }
@@ -36,7 +37,8 @@ void DisplayTask::tick(){
                 lcd->backlight();
                 lcd->display();
                 lcd->setCursor(3, 1);
-                x = 0;
+                lcd->clear();
+                x = 1;
             }
 
             long dt = elapsedTimeInState();
@@ -45,6 +47,7 @@ void DisplayTask::tick(){
                 x++;
                 lcd->clear();
                 lcd->print((String)pContext->getSector());
+                Serial.println(pContext->getSector());
             }
 
             if (pContext->isDetection()){
@@ -64,14 +67,18 @@ void DisplayTask::tick(){
                 pLedRed->switchOn();
                 lcd->clear();
                 lcd->setCursor(3, 1);
-                x=0;
+                x = 1;
             }
             long dt = elapsedTimeInState();
             if (dt >= S2 * x) {
                 x++;
                 lcd->clear();
                 lcd->print((String)pContext->getSector());
-                lcd->print("OBJ DETECTED");
+                Serial.println(pContext->getSector());
+                if(pContext->isDetection()) {
+                    lcd->print(" OBJ DETECTED");
+                }
+                
             }
             
             if (!pContext->isDetection() && !pContext->isDetectionNear()){

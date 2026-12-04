@@ -12,6 +12,7 @@ public:
   void setButtonReset();
   void setDetection();
   void setDetectionNear();
+  void setDeepSleep();
 
   void setSector(int s);
   int getSector();
@@ -22,13 +23,12 @@ public:
   bool isButtonResetPressed();
   bool isDetectionNear();
   bool isDetection();
+  bool isInDeepSleep();
   
   void reset();
   void resetDetections();
 
 private:
-
-
 
   bool idle;
   bool buttonStart;
@@ -36,6 +36,7 @@ private:
   bool buttonReset;
   bool detectionNear;
   bool detection;
+  bool sleep;
 
   int sector;
 
