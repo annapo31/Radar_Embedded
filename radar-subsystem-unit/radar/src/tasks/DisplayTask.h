@@ -16,7 +16,6 @@ public:
 private:
     void setState(int state);
     long elapsedTimeInState();
-    //void log(const String& msg);
   
     bool checkAndSetJustEntered();
   

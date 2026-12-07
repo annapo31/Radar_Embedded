@@ -5,6 +5,7 @@
 
 #define S1 1000
 #define S2 500
+#define S3 200
 
 DisplayTask::DisplayTask(Led* pLedRed, Led* pLedGreen, LiquidCrystal_I2C* lcd, Context* pContext): 
     pContext(pContext), pLedRed(pLedRed), pLedGreen(pLedGreen), lcd(lcd) {
@@ -36,7 +37,6 @@ void DisplayTask::tick(){
                 pLedRed->switchOff();
                 lcd->backlight();
                 lcd->display();
-                lcd->setCursor(3, 1);
                 lcd->clear();
                 x = 1;
             }
@@ -46,8 +46,8 @@ void DisplayTask::tick(){
             if (dt >= S1 * x) {
                 x++;
                 lcd->clear();
+                lcd->setCursor(10,2);
                 lcd->print((String)pContext->getSector());
-                Serial.println(pContext->getSector());
             }
 
             if (pContext->isDetection()){
@@ -66,19 +66,19 @@ void DisplayTask::tick(){
                 Logger.log(F("[DT] PRE_ALARM"));
                 pLedRed->switchOn();
                 lcd->clear();
-                lcd->setCursor(3, 1);
                 x = 1;
             }
             long dt = elapsedTimeInState();
             if (dt >= S2 * x) {
                 x++;
                 lcd->clear();
+                lcd->setCursor(10,2);
                 lcd->print((String)pContext->getSector());
                 Serial.println(pContext->getSector());
                 if(pContext->isDetection()) {
-                    lcd->print(" OBJ DETECTED");
+                    lcd->setCursor(4,3);
+                    lcd->print("OBJ DETECTED");
                 }
-                
             }
             
             if (!pContext->isDetection() && !pContext->isDetectionNear()){
@@ -93,15 +93,29 @@ void DisplayTask::tick(){
             if (this->checkAndSetJustEntered()){
                 Logger.log(F("[DT] ALARM"));
                 lcd->clear();
-                
+                x = 1;
             }
-            if (pLedRed->isOn()) {
-                pLedRed->switchOff();
-            } else {
-                pLedRed->switchOn();
+            long dt = elapsedTimeInState();
+            if (dt >= S3 * x) {
+                x++;
+                lcd->clear();
+                lcd->setCursor(8, 1);
+                lcd->print("ALARM");
+                lcd->setCursor(10,2);
+                lcd->print((String)pContext->getSector());
+                if(pContext->isDetectionNear()) {
+                    lcd->setCursor(4,3);
+                    lcd->print("OBJ DETECTED");
+                }
+                pContext->resetDetections();
+
+                if (pLedRed->isOn()) {
+                    pLedRed->switchOff();
+                } else {
+                    pLedRed->switchOn();
+                }
             }
             
-            lcd->print("alarm"); // to be changed
             if (pContext->isButtonResetPressed()){
                 setState(WORKING);
             }
