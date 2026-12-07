@@ -1,13 +1,6 @@
 package esiot.radar;
 
-/**
- * 
- * An example of Dashboard for the Sweeping Case Study
- * 
- * Partially implemented.
- * 
- */
-class DashboardLauncher   {
+class DashboardLauncher {
 
 	static DashboardView view = null;
 	static LogView log = null;
@@ -22,7 +15,7 @@ class DashboardLauncher   {
 	    view = new DashboardView();
 		log = new LogView();
 		
-		String portName = "/dev/cu.usbmodem212201"; // default port name for Arduino Nano 33 IoT on MacOS
+		String portName = "COM5";
 		DashboardController contr = new DashboardController(portName,view,log);
 		view.registerController(contr);
 		

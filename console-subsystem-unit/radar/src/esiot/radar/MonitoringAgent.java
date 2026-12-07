@@ -1,8 +1,5 @@
 package esiot.radar;
 
-// Wait to see a message on the serial line and checks if it is a 
-// command for the application or a log message (prefix "lo:").
-
 public class MonitoringAgent extends Thread {
 
 	SerialCommChannel channel;
@@ -23,11 +20,8 @@ public class MonitoringAgent extends Thread {
 		while (true){
 			try {
 				String msg = channel.receiveMsg();
-				// logger.log("new msg: "+msg);				
 				if (msg.startsWith(APP_PREFIX)){
-					String cmd = msg.substring(APP_PREFIX.length()); 
-					logger.log("new command: "+cmd);				
-
+					handleCommand(msg.substring(APP_PREFIX.length()).trim());
 				} else if (msg.startsWith(LOG_PREFIX)){
 					this.logger.log(msg.substring(LOG_PREFIX.length()));
 				}
@@ -37,4 +31,40 @@ public class MonitoringAgent extends Thread {
 		}
 	}
 
+	private void handleCommand(String cmd) {
+		try {
+			if (cmd.equals("clear")) {
+				view.clearDetections();
+				return;
+			}
+			int eq = cmd.indexOf('=');
+			if (eq < 0) {
+				return;
+			}
+			String key = cmd.substring(0, eq);
+			String val = cmd.substring(eq + 1);
+			switch (key) {
+				case "sectors":
+					view.setNumSectors(Integer.parseInt(val));
+					break;
+				case "sector":
+					view.setCurrentSector(Integer.parseInt(val));
+					break;
+				case "pot":
+					view.setPointedSector(Integer.parseInt(val));
+					break;
+				case "state":
+					view.setState(val);
+					break;
+				case "det":
+					String[] p = val.split(",");
+					view.setDetection(Integer.parseInt(p[0]), Double.parseDouble(p[1]));
+					break;
+				default:
+					break;
+			}
+		} catch (Exception ex) {
+			logger.log("Invalid message: " + cmd);
+		}
+	}
 }

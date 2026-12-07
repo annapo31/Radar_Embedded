@@ -2,17 +2,14 @@
 #define __SONAR__
 
 #include "ProximitySensor.h"
-#include "PresenceSensor.h"
 
 #define NO_OBJ_DETECTED -1
 
-// DA TOGLIERE PRESENCE
-class Sonar: public ProximitySensor, public PresenceSensor {
+class Sonar: public ProximitySensor {
 
 public:  
   Sonar(int echoPin, int trigPin, long maxTime);
   float getDistance();
-  bool isDetected();
   void setTemperature(float temp);  
 
 private:

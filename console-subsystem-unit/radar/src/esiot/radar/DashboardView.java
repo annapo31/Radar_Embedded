@@ -1,89 +1,159 @@
 package esiot.radar;
 
-//import java.awt.BorderLayout;
-import java.awt.Dimension;
-//import java.awt.Graphics;
-//import java.awt.Graphics2D;
-//import java.awt.LayoutManager;
-//import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-//import java.util.LinkedList;
 
 import javax.swing.*;
 
-class DashboardView extends JFrame implements ActionListener  {
+class DashboardView extends JFrame {
 
-	private JButton start;
-	private JButton stop;
-	
-	private JTextField sweepingCount;
-	
-	private DashboardController controller;	
-	
-	public DashboardView(){
-		super(".:: Sweeping System ::.");
-		setSize(600,150);
-		this.setResizable(false);
-		
-		JPanel mainPanel = new JPanel();
-		mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
-		mainPanel.add(Box.createRigidArea(new Dimension(0,20)));
-		
-		JPanel infoLine = new JPanel();
-		infoLine.setLayout(new BoxLayout(infoLine, BoxLayout.LINE_AXIS));
-		sweepingCount = new JTextField("--");
-		sweepingCount.setEditable(false);
-		sweepingCount.setPreferredSize(new Dimension(200,15));
-		infoLine.add(new JLabel("Sweeping count:"));
-		infoLine.add(sweepingCount);
-		
-		mainPanel.add(infoLine);
-		mainPanel.add(Box.createRigidArea(new Dimension(0,20)));
-		mainPanel.setPreferredSize(new Dimension(200,20));
+	private static int NUM_SECTORS = 6;
 
-		JPanel buttonPanel = new JPanel();
-		start = new JButton("Start");
-		start.setEnabled(false);
-		start.addActionListener(this);
-		stop = new JButton("Stop");
-		stop.setEnabled(false);
-		stop.addActionListener(this);
-		buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.X_AXIS));	    
-		buttonPanel.add(stop);
-		buttonPanel.add(start);
-		
-		mainPanel.add(buttonPanel);
-		mainPanel.add(Box.createRigidArea(new Dimension(0,20)));
-		setContentPane(mainPanel);	
-		
-		addWindowListener(new WindowAdapter(){
-			public void windowClosing(WindowEvent ev){
+	private final JLabel stateLabel = new JLabel("IDLE", SwingConstants.CENTER);
+	private final JPanel sectorsPanel = new JPanel();
+
+	private JLabel[] sectorLabels;
+	private Double[] distances;
+	private int currentSector = 0;
+
+	private DashboardController controller;
+
+	public DashboardView() {
+		super(".:: Radar System ::.");
+		setSize(400, 450);
+
+		stateLabel.setOpaque(true);
+		stateLabel.setForeground(Color.WHITE);
+		stateLabel.setFont(stateLabel.getFont().deriveFont(Font.BOLD, 22f));
+		stateLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+		applyStateColor("IDLE");
+
+		sectorsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+		buildSectors(NUM_SECTORS);
+
+		getContentPane().setLayout(new BorderLayout());
+		getContentPane().add(stateLabel, BorderLayout.NORTH);
+		getContentPane().add(sectorsPanel, BorderLayout.CENTER);
+
+		addWindowListener(new WindowAdapter() {
+			public void windowClosing(WindowEvent ev) {
 				System.exit(-1);
 			}
 		});
 	}
-	
+
 	public void display() {
+		SwingUtilities.invokeLater(() -> this.setVisible(true));
+	}
+
+	public void registerController(DashboardController contr) {
+		this.controller = contr;
+	}
+
+	public void setNumSectors(int n) {
 		SwingUtilities.invokeLater(() -> {
-			this.setVisible(true);
+			buildSectors(Math.max(1, n));
+			sectorsPanel.revalidate();
+			refresh();
 		});
 	}
 
-	public void registerController(DashboardController contr){
-		this.controller = contr;
+	public void setCurrentSector(int sector) {
+		SwingUtilities.invokeLater(() -> {
+			currentSector = sector;
+			if (sector >= 1 && sector <= distances.length) {
+				distances[sector - 1] = null; 
+			}
+			refresh();
+		});
 	}
-	
-	public void actionPerformed(ActionEvent ev){
-		  try {
-			  /*
-			  if (ev.getSource() == ...){
-			  */ 
-		  } catch (Exception ex){
-			  ex.printStackTrace();
 
-		  }
+	public void setPointedSector(int sector) {
+		SwingUtilities.invokeLater(() -> {
+			currentSector = sector;
+			refresh();
+		});
+	}
+
+	public void setDetection(int sector, double distance) {
+		SwingUtilities.invokeLater(() -> {
+			if (sector >= 1 && sector <= distances.length) {
+				distances[sector - 1] = distance;
+			}
+			refresh();
+		});
+	}
+
+	public void clearDetections() {
+		SwingUtilities.invokeLater(() -> {
+			java.util.Arrays.fill(distances, null);
+			refresh();
+		});
+	}
+
+	public void setState(String state) {
+		SwingUtilities.invokeLater(() -> {
+			stateLabel.setText(state);
+			applyStateColor(state);
+			if (state.equals("IDLE")) {
+				currentSector = 0;
+				java.util.Arrays.fill(distances, null);
+			}
+			refresh();
+		});
+	}
+
+	private void buildSectors(int n) {
+		sectorsPanel.removeAll();
+		sectorsPanel.setLayout(new GridLayout(n, 1, 5, 5));
+		sectorLabels = new JLabel[n];
+		distances = new Double[n];
+		for (int i = 0; i < n; i++) {
+			JLabel l = new JLabel();
+			l.setOpaque(true);
+			l.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY));
+			l.setHorizontalAlignment(SwingConstants.CENTER);
+			sectorLabels[i] = l;
+			sectorsPanel.add(l);
+		}
+		refresh();
+	}
+
+	private void refresh() {
+		for (int i = 0; i < sectorLabels.length; i++) {
+			JLabel l = sectorLabels[i];
+			l.setBorder((i + 1 == currentSector)
+					? BorderFactory.createLineBorder(Color.BLUE, 4)
+					: BorderFactory.createLineBorder(Color.DARK_GRAY));
+			if (distances[i] != null) {
+				l.setText("Sector " + (i + 1) + ":  OBJECT at "
+						+ String.format("%.1f", distances[i] * 100) + " cm");
+				l.setBackground(new Color(255, 170, 170));
+			} else {
+				l.setText("Sector " + (i + 1) + ":  no object");
+				l.setBackground((i + 1 == currentSector) ? new Color(170, 215, 255) : Color.WHITE);
+			}
+		}
+		sectorsPanel.repaint();
+	}
+
+	private void applyStateColor(String state) {
+		Color c;
+		switch (state) {
+			case "WORKING":
+				c = new Color(46, 139, 87);
+				break;
+			case "PRE_ALARM":
+				c = new Color(230, 140, 0);
+				break;
+			case "ALARM":
+				c = new Color(200, 30, 30);
+				break;
+			default:
+				c = Color.GRAY;
+				break;
+		}
+		stateLabel.setBackground(c);
 	}
 }

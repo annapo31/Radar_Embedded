@@ -17,8 +17,9 @@ bool ServoMotorImpl::isOn(){
 }
 
 void ServoMotorImpl::setPosition(int angle){
-	if (angle > 180){
-		angle = 180;
+  // Due to hardware problems, the servo max range is reduced to 170 degrees
+	if (angle > 170){
+		angle = 170;
 	} else if (angle < 0){
 		angle = 0;
 	}
