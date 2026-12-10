@@ -72,6 +72,9 @@ class DashboardView extends JFrame {
 	public void setPointedSector(int sector) {
 		SwingUtilities.invokeLater(() -> {
 			currentSector = sector;
+			if (sector >= 1 && sector <= distances.length) {
+				distances[sector - 1] = null; // Pulisce il rilevamento precedente per il nuovo settore manuale
+			}
 			refresh();
 		});
 	}

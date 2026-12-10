@@ -6,7 +6,7 @@
 #include "devices/Button.h"
 #include "devices/Sonar.h"
 #include "devices/Pot.h"
-#include "devices/Tempsensor.h"
+#include "devices/TempSensor.h"
 #include "model/Context.h"
 #include <Arduino.h>
 
